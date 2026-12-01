@@ -1,0 +1,15 @@
+# Dependencies
+node_modules
+
+# Build & coverage outputs
+dist
+coverage
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Editor & OS files
+.DS_Store
+*.local
