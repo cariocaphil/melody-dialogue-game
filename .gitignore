@@ -13,3 +13,6 @@ coverage
 # Editor & OS files
 .DS_Store
 *.local
+
+# Local Claude planning notes (kept on disk, not committed)
+claude/
