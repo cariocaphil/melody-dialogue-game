@@ -42,3 +42,98 @@ To add another language:
 1. Create `src/i18n/locales/<code>/translation.json` (copy the English file and translate the values).
 2. Import the new resource in `src/i18n/index.ts` and register it under `resources`.
 3. Set `lng` to the new language code when you introduce language switching.
+
+## Musical Domain
+
+Framework-independent melody generation lives under `src/domain/music/`. It has no React, browser, or audio dependencies. Pure functions model pitches, scales, durations, validation, and aleatory generation.
+
+### Architecture
+
+| Module | Responsibility |
+| --- | --- |
+| `types.ts` | Domain types (notes, rests, measures, configs) |
+| `constants.ts` | Tick table, MIDI bounds, configuration limits |
+| `durations.ts` | Duration helpers, weight defaults, candidate expansion |
+| `scales.ts` / `pitches.ts` | Scale intervals and MIDI pitch filtering |
+| `timeSignatures.ts` | Measure capacity from numerator/denominator |
+| `random.ts` / `weightedRandom.ts` | Seeded RNG and weighted selection |
+| `rhythmGenerator.ts` | Exact measure filling with shared reachability DP |
+| `validation.ts` | Configuration validation and shared generation state |
+| `melodyGenerator.ts` | End-to-end melody generation |
+| `errors.ts` | Typed `MusicDomainError` |
+
+### Supported parameters
+
+- Bars (1–64), tempo (1–400 BPM), optional seed (`0`–`2³²−1`)
+- Time signatures with denominators `1 | 2 | 4 | 8 | 16` (including 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 9/8, 12/8)
+- All 12 chromatic roots; scales: `major`, `naturalMinor`
+- MIDI pitch range within `[0, 127]`
+- Allowed undotted note values, optional dotted variants, relative rhythmic weights, rest probability in `[0, 1]`
+
+### Duration representation
+
+Durations use integer ticks with **480 ticks per quarter note**:
+
+| Note value | Ticks |
+| --- | ---: |
+| Whole | 1920 |
+| Half | 960 |
+| Quarter | 480 |
+| Eighth | 240 |
+| Sixteenth | 120 |
+| Dotted whole | 2880 |
+| Dotted half | 1440 |
+| Dotted quarter | 720 |
+| Dotted eighth | 360 |
+| Dotted sixteenth | 180 |
+
+Generated events always store a `noteValue` and a matching `durationTicks` from this table.
+
+### Weighted rhythmic generation
+
+1. Deduplicate `allowedNoteValues` (duplicates do not affect probabilities).
+2. Resolve weights: **unspecified weights default to `1`**; **zero disables** a value; negative or non-finite weights are rejected.
+3. When `allowDottedNotes` is true, each dotted variant inherits the weight of its undotted counterpart.
+4. Build a reachability table once for the measure capacity and reuse it for every bar.
+5. At each step, select only candidates that leave a fillable remainder; never invent disallowed values.
+
+Weights are **relative probabilities among feasible candidates at each step**, not guaranteed percentages across the finished melody.
+
+### Deterministic generation
+
+Pass an integer `seed` in `[0, 4294967295]` for reproducible output. The same configuration and seed always yield the same melody. Omit the seed for non-deterministic generation. Unit tests may inject a custom `RandomSource`.
+
+### Example configuration
+
+```typescript
+import { generateMelody } from './src/domain/music/melodyGenerator.ts';
+
+const melody = generateMelody({
+  numberOfBars: 6,
+  timeSignature: { numerator: 4, denominator: 4 },
+  root: 'C',
+  scale: 'major',
+  pitchRange: { min: 60, max: 84 },
+  tempoBpm: 100,
+  rhythm: {
+    allowedNoteValues: ['whole', 'half', 'quarter', 'eighth', 'sixteenth'],
+    allowDottedNotes: true,
+    weights: {
+      whole: 5,
+      half: 15,
+      quarter: 35,
+      eighth: 30,
+      sixteenth: 15,
+    },
+    restProbability: 0.1,
+  },
+  seed: 42,
+});
+```
+
+### Current limitations
+
+- No audio playback, notation rendering, or configuration UI
+- Pitch selection is uniform (no contour or interval constraints yet)
+- No tuplets, swing, ties across bar lines, polyphony, or mid-melody meter changes
+- The React shell does not yet call the generator
