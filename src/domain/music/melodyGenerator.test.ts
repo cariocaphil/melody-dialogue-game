@@ -7,9 +7,9 @@ import {
   melodyDurationTicks,
 } from './melodyGenerator.ts';
 import { pitchClassFromMidi } from './pitches.ts';
-import { scalePitchClasses } from './scales.ts';
+import { SCALE_TYPES, scalePitchClasses } from './scales.ts';
 import { measureCapacityTicks } from './timeSignatures.ts';
-import type { MelodyGenerationConfig, ScaleType } from './types.ts';
+import type { MelodyGenerationConfig } from './types.ts';
 
 function baseConfig(
   overrides: Partial<MelodyGenerationConfig> = {},
@@ -157,7 +157,6 @@ describe('melodyGenerator', () => {
   });
 
   it('generates across multiple keys, scales, ranges, and meters', () => {
-    const scales: ScaleType[] = ['major', 'naturalMinor'];
     const meters = [
       { numerator: 2, denominator: 4 as const },
       { numerator: 5, denominator: 4 as const },
@@ -166,7 +165,7 @@ describe('melodyGenerator', () => {
     ];
 
     for (const root of PITCH_CLASSES) {
-      for (const scale of scales) {
+      for (const scale of SCALE_TYPES) {
         for (const timeSignature of meters) {
           const config = baseConfig({
             root,
