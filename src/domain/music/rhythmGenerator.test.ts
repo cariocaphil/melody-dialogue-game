@@ -19,7 +19,6 @@ function candidatesFrom(
     allowedNoteValues,
     allowDottedNotes,
     weights,
-    restProbability: 0,
   });
 }
 

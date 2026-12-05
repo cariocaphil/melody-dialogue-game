@@ -56,8 +56,7 @@ describe('durations', () => {
   it('defaults unspecified rhythmic weights to 1', () => {
     const candidates = expandRhythmicCandidates({
       allowedNoteValues: ['quarter', 'eighth'],
-      allowDottedNotes: false,
-      restProbability: 0,
+      allowDottedNotes: false
     });
 
     expect(candidates).toEqual([
@@ -70,8 +69,7 @@ describe('durations', () => {
     const candidates = expandRhythmicCandidates({
       allowedNoteValues: ['quarter'],
       allowDottedNotes: true,
-      weights: { quarter: 7 },
-      restProbability: 0,
+      weights: { quarter: 7 }
     });
 
     expect(candidates).toEqual([
@@ -84,8 +82,7 @@ describe('durations', () => {
     const candidates = expandRhythmicCandidates({
       allowedNoteValues: ['quarter', 'quarter', 'eighth'],
       allowDottedNotes: false,
-      weights: { quarter: 0, eighth: 3 },
-      restProbability: 0,
+      weights: { quarter: 0, eighth: 3 }
     });
 
     expect(candidates).toEqual([{ noteValue: 'eighth', durationTicks: 240, weight: 3 }]);

@@ -23,6 +23,7 @@ function baseConfig(
     scale: 'major',
     pitchRange: { min: 60, max: 84 },
     tempoBpm: 100,
+    restProbability: 0.1,
     seed: 42,
     ...rest,
     rhythm: {
@@ -35,7 +36,6 @@ function baseConfig(
         eighth: 30,
         sixteenth: 15,
       },
-      restProbability: 0.1,
       ...rhythmOverrides,
     },
   };
@@ -70,10 +70,10 @@ describe('melodyGenerator', () => {
       root: 'D',
       scale: 'naturalMinor',
       pitchRange: { min: 50, max: 70 },
+      restProbability: 0,
       rhythm: {
         allowedNoteValues: ['quarter', 'eighth'],
         allowDottedNotes: false,
-        restProbability: 0,
       },
       seed: 8,
     });
@@ -125,10 +125,10 @@ describe('melodyGenerator', () => {
   it('emits only notes when restProbability is 0', () => {
     const melody = generateMelody(
       baseConfig({
+        restProbability: 0,
         rhythm: {
           allowedNoteValues: ['quarter'],
           allowDottedNotes: false,
-          restProbability: 0,
         },
         seed: 5,
       }),
@@ -142,10 +142,10 @@ describe('melodyGenerator', () => {
   it('emits only rests when restProbability is 1', () => {
     const melody = generateMelody(
       baseConfig({
+        restProbability: 1,
         rhythm: {
           allowedNoteValues: ['quarter'],
           allowDottedNotes: false,
-          restProbability: 1,
         },
         seed: 5,
       }),
@@ -174,10 +174,10 @@ describe('melodyGenerator', () => {
             numberOfBars: 2,
             pitchRange: { min: 48, max: 84 },
             seed: 42,
+            restProbability: 0.2,
             rhythm: {
               allowedNoteValues: ['quarter', 'eighth', 'sixteenth'],
               allowDottedNotes: true,
-              restProbability: 0.2,
             },
           });
           const melody = generateMelody(config);
@@ -193,22 +193,22 @@ describe('melodyGenerator', () => {
     const unique = generateMelody(
       baseConfig({
         seed: 77,
+        restProbability: 0,
         rhythm: {
           allowedNoteValues: ['quarter', 'eighth'],
           allowDottedNotes: false,
           weights: { quarter: 2, eighth: 1 },
-          restProbability: 0,
         },
       }),
     );
     const duplicated = generateMelody(
       baseConfig({
         seed: 77,
+        restProbability: 0,
         rhythm: {
           allowedNoteValues: ['quarter', 'eighth', 'quarter', 'eighth', 'quarter'],
           allowDottedNotes: false,
           weights: { quarter: 2, eighth: 1 },
-          restProbability: 0,
         },
       }),
     );
@@ -221,10 +221,10 @@ describe('melodyGenerator', () => {
       generateMelody(
         baseConfig({
           timeSignature: { numerator: 3, denominator: 4 },
+          restProbability: 0,
           rhythm: {
             allowedNoteValues: ['whole'],
             allowDottedNotes: false,
-            restProbability: 0,
           },
         }),
       ),
@@ -235,10 +235,10 @@ describe('melodyGenerator', () => {
     const melody = generateMelody(
       baseConfig({
         seed: 9,
+        restProbability: 0,
         rhythm: {
           allowedNoteValues: ['eighth'],
           allowDottedNotes: true,
-          restProbability: 0,
         },
       }),
     );

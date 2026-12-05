@@ -70,7 +70,8 @@ Invalid configuration and internal invariant failures both throw `MusicDomainErr
 - Time signatures with denominators `1 | 2 | 4 | 8 | 16` (including 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 9/8, 12/8)
 - All 12 chromatic roots; scales: `major`, `naturalMinor`
 - MIDI pitch range within `[0, 127]`
-- Allowed undotted note values, optional dotted variants, relative rhythmic weights, rest probability in `[0, 1]`
+- Allowed undotted note values, optional dotted variants, relative rhythmic weights
+- Rest probability in `[0, 1]` (top-level; applied after duration selection)
 
 ### Duration representation
 
@@ -117,6 +118,7 @@ const melody = generateMelody({
   scale: 'major',
   pitchRange: { min: 60, max: 84 },
   tempoBpm: 100,
+  restProbability: 0.1,
   rhythm: {
     allowedNoteValues: ['whole', 'half', 'quarter', 'eighth', 'sixteenth'],
     allowDottedNotes: true,
@@ -127,7 +129,6 @@ const melody = generateMelody({
       eighth: 30,
       sixteenth: 15,
     },
-    restProbability: 0.1,
   },
   seed: 42,
 });

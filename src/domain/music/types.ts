@@ -82,7 +82,6 @@ export type RhythmGenerationConfig = {
   allowedNoteValues: readonly UndottedNoteValue[];
   allowDottedNotes: boolean;
   weights?: RhythmicWeights;
-  restProbability: number;
 };
 
 export type MelodyGenerationConfig = {
@@ -93,6 +92,11 @@ export type MelodyGenerationConfig = {
   pitchRange: PitchRange;
   tempoBpm: number;
   rhythm: RhythmGenerationConfig;
+  /**
+   * Probability that a selected duration is emitted as a rest instead of a pitched note.
+   * Applied after rhythmic selection; not part of duration filling.
+   */
+  restProbability: number;
   /** Optional unsigned 32-bit seed for reproducible generation. */
   seed?: number;
 };

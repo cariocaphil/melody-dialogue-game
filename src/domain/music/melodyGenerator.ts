@@ -89,7 +89,7 @@ export function generateMelody(
       createEvent(
         candidate,
         prepared.availablePitches,
-        prepared.config.rhythm.restProbability,
+        prepared.config.restProbability,
         random,
       ),
     );

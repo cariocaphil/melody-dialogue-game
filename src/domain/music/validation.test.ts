@@ -22,13 +22,13 @@ function validConfig(
     scale: 'major',
     pitchRange: { min: 60, max: 72 },
     tempoBpm: 100,
+    restProbability: 0.1,
     seed: 42,
     ...rest,
     rhythm: {
       allowedNoteValues: ['quarter', 'eighth'],
       allowDottedNotes: false,
       weights: { quarter: 2, eighth: 1 },
-      restProbability: 0.1,
       ...rhythmOverrides,
     },
   };
@@ -121,7 +121,6 @@ describe('prepareMelodyGeneration', () => {
           rhythm: {
             allowedNoteValues: [],
             allowDottedNotes: false,
-            restProbability: 0,
           },
         }),
       ),
@@ -133,7 +132,6 @@ describe('prepareMelodyGeneration', () => {
           rhythm: {
             allowedNoteValues: ['quarter', 'triplet' as 'quarter'],
             allowDottedNotes: false,
-            restProbability: 0,
           },
         }),
       ),
@@ -148,7 +146,6 @@ describe('prepareMelodyGeneration', () => {
             allowedNoteValues: ['quarter'],
             allowDottedNotes: false,
             weights: { quarter: -1 },
-            restProbability: 0,
           },
         }),
       ),
@@ -161,7 +158,6 @@ describe('prepareMelodyGeneration', () => {
             allowedNoteValues: ['quarter'],
             allowDottedNotes: false,
             weights: { quarter: Number.NaN },
-            restProbability: 0,
           },
         }),
       ),
@@ -176,7 +172,6 @@ describe('prepareMelodyGeneration', () => {
             allowedNoteValues: ['quarter', 'eighth'],
             allowDottedNotes: false,
             weights: { quarter: 0, eighth: 0 },
-            restProbability: 0,
           },
         }),
       ),
@@ -191,7 +186,6 @@ describe('prepareMelodyGeneration', () => {
           rhythm: {
             allowedNoteValues: ['whole'],
             allowDottedNotes: false,
-            restProbability: 0,
           },
         }),
       ),
@@ -202,10 +196,10 @@ describe('prepareMelodyGeneration', () => {
     expect(() =>
       prepareMelodyGeneration(
         validConfig({
+          restProbability: -0.1,
           rhythm: {
             allowedNoteValues: ['quarter'],
             allowDottedNotes: false,
-            restProbability: -0.1,
           },
         }),
       ),
@@ -214,10 +208,10 @@ describe('prepareMelodyGeneration', () => {
     expect(() =>
       prepareMelodyGeneration(
         validConfig({
+          restProbability: 1.1,
           rhythm: {
             allowedNoteValues: ['quarter'],
             allowDottedNotes: false,
-            restProbability: 1.1,
           },
         }),
       ),
@@ -244,10 +238,10 @@ describe('prepareMelodyGeneration', () => {
       scale: 'major',
       pitchRange: { min: 60, max: 72 },
       tempoBpm: 100,
+      restProbability: 0,
       rhythm: {
         allowedNoteValues: ['quarter', 'eighth'],
         allowDottedNotes: false,
-        restProbability: 0,
       },
     };
 
@@ -259,11 +253,11 @@ describe('prepareMelodyGeneration', () => {
     const config = validConfig({
       timeSignature: { numerator: 4, denominator: 4 },
       pitchRange: { min: 60, max: 72 },
+      restProbability: 0.1,
       rhythm: {
         allowedNoteValues: ['quarter', 'eighth'],
         allowDottedNotes: false,
         weights: { quarter: 2, eighth: 1 },
-        restProbability: 0.1,
       },
       seed: 7,
     });
@@ -286,7 +280,7 @@ describe('prepareMelodyGeneration', () => {
     config.pitchRange.min = 0;
     config.pitchRange.max = 12;
     config.rhythm.allowDottedNotes = true;
-    config.rhythm.restProbability = 1;
+    config.restProbability = 1;
     config.rhythm.allowedNoteValues = ['whole'];
     if (config.rhythm.weights !== undefined) {
       config.rhythm.weights.quarter = 0;
@@ -299,11 +293,11 @@ describe('prepareMelodyGeneration', () => {
       scale: 'major',
       pitchRange: { min: 60, max: 72 },
       tempoBpm: 100,
+      restProbability: 0.1,
       rhythm: {
         allowedNoteValues: ['quarter', 'eighth'],
         allowDottedNotes: false,
         weights: { quarter: 2, eighth: 1 },
-        restProbability: 0.1,
       },
       seed: 7,
     });

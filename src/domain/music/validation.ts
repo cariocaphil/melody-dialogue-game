@@ -83,10 +83,10 @@ function snapshotConfig(config: MelodyGenerationConfig): MelodyGenerationConfig 
       max: config.pitchRange.max,
     },
     tempoBpm: config.tempoBpm,
+    restProbability: config.restProbability,
     rhythm: {
       allowedNoteValues: [...config.rhythm.allowedNoteValues],
       allowDottedNotes: config.rhythm.allowDottedNotes,
-      restProbability: config.rhythm.restProbability,
       ...(weights === undefined ? {} : { weights }),
     },
   };
@@ -167,7 +167,7 @@ export function prepareMelodyGeneration(
     );
   }
 
-  const { allowedNoteValues, restProbability } = config.rhythm;
+  const { allowedNoteValues } = config.rhythm;
   if (!Array.isArray(allowedNoteValues) || allowedNoteValues.length === 0) {
     throw new MusicDomainError(
       'EMPTY_RHYTHM_CONFIGURATION',
@@ -184,13 +184,13 @@ export function prepareMelodyGeneration(
   }
 
   if (
-    !Number.isFinite(restProbability) ||
-    restProbability < 0 ||
-    restProbability > 1
+    !Number.isFinite(config.restProbability) ||
+    config.restProbability < 0 ||
+    config.restProbability > 1
   ) {
     throw new MusicDomainError(
       'INVALID_REST_PROBABILITY',
-      `restProbability must be a finite number in [0, 1], received ${restProbability}.`,
+      `restProbability must be a finite number in [0, 1], received ${config.restProbability}.`,
     );
   }
 
