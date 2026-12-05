@@ -4,11 +4,18 @@
     "title": "Melodic Dialogue",
     "subtitle": "An interactive game of chance and musical creativity"
   },
-  "phrase": {
-    "heading": "Unfinished melodic phrase preview",
-    "staffAriaLabel": "A five-line musical staff showing an opening four-note melodic phrase followed by an open dashed space awaiting continuation",
-    "computerLabel": "Computer phrase",
-    "continuationLabel": "Your continuation"
+  "playback": {
+    "heading": "Melody playback",
+    "controlsAriaLabel": "Melody playback controls",
+    "eventsAriaLabel": "Generated melodic events",
+    "generate": "Generate melody",
+    "play": "Play",
+    "stop": "Stop",
+    "replay": "Replay",
+    "tempo": "Tempo: {{bpm}} BPM",
+    "empty": "Generate a melody to see its notes and rests, then press Play to listen.",
+    "restLabel": "Rest",
+    "error": "Playback error: {{message}}"
   },
   "instructions": {
     "heading": "How it works",

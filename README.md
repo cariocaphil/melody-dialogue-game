@@ -7,6 +7,7 @@ Melodic Dialogue is an interactive educational music game in which the computer 
 - **React** & **TypeScript** (strict mode)
 - **Vite** for development and production bundling
 - **pnpm** as the package manager
+- **Tone.js** for browser-based audio synthesis and Transport scheduling
 - **i18next** & **react-i18next** for internationalization
 - **Oxlint** for linting
 - **Vitest**, **React Testing Library**, and **happy-dom** for testing
@@ -134,9 +135,48 @@ const melody = generateMelody({
 });
 ```
 
-### Current limitations
+## Audio Playback
 
-- No audio playback, notation rendering, or configuration UI
+Browser playback lives under `src/audio/` and is deliberately separate from the musical domain. Tone.js is used only in this layer.
+
+| Module | Responsibility |
+| --- | --- |
+| `timing.ts` | Tick ↔ seconds conversion using `TICKS_PER_QUARTER` and quarter-note BPM |
+| `pitch.ts` | MIDI → frequency (Hz) and scientific note names |
+| `MelodyPlayer.ts` | Tone.js `Synth` + Transport scheduling, stop/dispose, session guards |
+| `hooks/useMelodyPlayback.ts` | React lifecycle, status, active-event highlighting |
+
+### Ticks, tempo, and scheduling
+
+Domain events store duration in ticks (`TICKS_PER_QUARTER = 480`). Playback converts to wall-clock seconds with:
+
+\[
+\text{seconds} = \frac{\text{ticks}}{480} \times \frac{60}{\text{tempoBpm}}
+\]
+
+`MelodyPlayer` schedules those times on Tone’s Transport (not JavaScript timers). Visual highlighting and completion callbacks are synchronized to audible time with `Tone.Draw`.
+
+### Transport ownership
+
+The app uses a **single** `MelodyPlayer` against the shared Tone Transport. The player tracks only the Transport event IDs it creates and clears them with `transport.clear(id)`. It does not call global `transport.cancel()`, so unrelated Transport subscribers would not be wiped—callers must still keep a single active player.
+
+### Browser autoplay restrictions
+
+Browsers require a user gesture before starting the audio context. The first Play / Replay click calls `Tone.start()`. Without that gesture, initialization fails and the UI shows an accessible error.
+
+### Manual verification
+
+1. Run `pnpm dev` and open the local URL.
+2. Click **Generate melody** — note tiles and tempo appear.
+3. Click **Play** — sound starts; the current event is highlighted.
+4. Click **Stop** — audio silences and highlighting clears.
+5. Click **Replay** — the same displayed melody plays again.
+6. Click **Generate melody** while idle or after play — the previous melody is replaced; Replay must not revive the old one.
+7. Confirm that Play before any click still works after a gesture (autoplay policy).
+
+## Current limitations
+
+- No professional staff notation, configuration UI, or player composition yet
 - Pitch selection is uniform (no contour or interval constraints yet)
-- No tuplets, swing, ties across bar lines, polyphony, or mid-melody meter changes
-- The React shell does not yet call the generator
+- No tuplets, swing, ties across bar lines, polyphony, instrument selection, or mid-melody meter changes
+- Playback is monophonic with a fixed simple synthesizer (no samples)
