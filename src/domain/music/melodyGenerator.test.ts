@@ -100,6 +100,22 @@ describe('melodyGenerator', () => {
     expect(first).toEqual(second);
   });
 
+  it('does not share a mutable time signature object with the input config', () => {
+    const config = baseConfig({
+      timeSignature: { numerator: 4, denominator: 4 },
+      seed: 3,
+    });
+    const melody = generateMelody(config);
+
+    expect(melody.timeSignature).toEqual({ numerator: 4, denominator: 4 });
+    expect(melody.timeSignature).not.toBe(config.timeSignature);
+
+    config.timeSignature.numerator = 7;
+    config.timeSignature.denominator = 8;
+
+    expect(melody.timeSignature).toEqual({ numerator: 4, denominator: 4 });
+  });
+
   it('produces different melodies for different seeds', () => {
     const a = generateMelody(baseConfig({ seed: 1 }));
     const b = generateMelody(baseConfig({ seed: 2 }));

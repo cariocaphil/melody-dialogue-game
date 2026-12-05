@@ -98,7 +98,10 @@ export function generateMelody(
 
   return {
     tempoBpm: validated.config.tempoBpm,
-    timeSignature: validated.config.timeSignature,
+    timeSignature: {
+      numerator: validated.config.timeSignature.numerator,
+      denominator: validated.config.timeSignature.denominator,
+    },
     key: {
       root: validated.config.root,
       scale: validated.config.scale,
