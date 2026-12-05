@@ -58,7 +58,7 @@ Framework-independent melody generation lives under `src/domain/music/`. It has 
 | `timeSignatures.ts` | Measure capacity from numerator/denominator |
 | `random.ts` / `weightedRandom.ts` | Seeded RNG and weighted selection |
 | `rhythmGenerator.ts` | Exact measure filling with shared reachability DP |
-| `validation.ts` | Configuration validation and shared generation state |
+| `validation.ts` | `prepareMelodyGeneration` — validate config, snapshot it, and build shared generation state |
 | `melodyGenerator.ts` | End-to-end melody generation |
 | `errors.ts` | Typed `MusicDomainError` |
 

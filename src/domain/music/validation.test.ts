@@ -8,7 +8,7 @@ import {
 } from './constants.ts';
 import { MusicDomainError } from './errors.ts';
 import type { MelodyGenerationConfig } from './types.ts';
-import { validateMelodyGenerationConfig } from './validation.ts';
+import { prepareMelodyGeneration } from './validation.ts';
 
 function validConfig(
   overrides: Partial<MelodyGenerationConfig> = {},
@@ -34,31 +34,31 @@ function validConfig(
   };
 }
 
-describe('validation', () => {
+describe('prepareMelodyGeneration', () => {
   it('accepts a valid configuration and exposes reusable reachability', () => {
-    const validated = validateMelodyGenerationConfig(validConfig());
-    expect(validated.availablePitches.length).toBeGreaterThan(0);
-    expect(validated.capacityTicks).toBe(1920);
-    expect(validated.reachability.canFill[validated.capacityTicks]).toBe(true);
-    expect(validated.candidates.length).toBeGreaterThan(0);
+    const prepared = prepareMelodyGeneration(validConfig());
+    expect(prepared.availablePitches.length).toBeGreaterThan(0);
+    expect(prepared.capacityTicks).toBe(1920);
+    expect(prepared.reachability.canFill[prepared.capacityTicks]).toBe(true);
+    expect(prepared.candidates.length).toBeGreaterThan(0);
   });
 
   it('rejects non-positive or non-integer bar counts', () => {
-    expect(() => validateMelodyGenerationConfig(validConfig({ numberOfBars: 0 }))).toThrow(
+    expect(() => prepareMelodyGeneration(validConfig({ numberOfBars: 0 }))).toThrow(
       MusicDomainError,
     );
-    expect(() => validateMelodyGenerationConfig(validConfig({ numberOfBars: 1.5 }))).toThrow(
+    expect(() => prepareMelodyGeneration(validConfig({ numberOfBars: 1.5 }))).toThrow(
       /positive integer/,
     );
   });
 
   it('rejects oversized bar counts and numerators', () => {
     expect(() =>
-      validateMelodyGenerationConfig(validConfig({ numberOfBars: MAX_NUMBER_OF_BARS + 1 })),
+      prepareMelodyGeneration(validConfig({ numberOfBars: MAX_NUMBER_OF_BARS + 1 })),
     ).toThrow(/CONFIGURATION_LIMIT_EXCEEDED|numberOfBars must be/);
 
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({
           timeSignature: {
             numerator: MAX_TIME_SIGNATURE_NUMERATOR + 1,
@@ -71,13 +71,13 @@ describe('validation', () => {
 
   it('rejects invalid and unsupported time signatures', () => {
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({ timeSignature: { numerator: 0, denominator: 4 } }),
       ),
     ).toThrow(MusicDomainError);
 
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({
           timeSignature: { numerator: 4, denominator: 3 as 4 },
         }),
@@ -86,29 +86,29 @@ describe('validation', () => {
   });
 
   it('rejects invalid tempo values', () => {
-    expect(() => validateMelodyGenerationConfig(validConfig({ tempoBpm: 0 }))).toThrow(
+    expect(() => prepareMelodyGeneration(validConfig({ tempoBpm: 0 }))).toThrow(
       /tempoBpm/,
     );
     expect(() =>
-      validateMelodyGenerationConfig(validConfig({ tempoBpm: MAX_TEMPO_BPM + 1 })),
+      prepareMelodyGeneration(validConfig({ tempoBpm: MAX_TEMPO_BPM + 1 })),
     ).toThrow(/tempoBpm/);
   });
 
   it('rejects invalid MIDI pitch ranges and empty scale intersections', () => {
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({ pitchRange: { min: -1, max: 60 } }),
       ),
     ).toThrow(/pitchRange/);
 
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({ pitchRange: { min: 70, max: 60 } }),
       ),
     ).toThrow(/must be <=/);
 
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({ pitchRange: { min: 61, max: 61 } }),
       ),
     ).toThrow(/EMPTY_PITCH_COLLECTION|no pitches/);
@@ -116,7 +116,7 @@ describe('validation', () => {
 
   it('rejects empty rhythmic configurations and invalid allowed values', () => {
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({
           rhythm: {
             allowedNoteValues: [],
@@ -128,7 +128,7 @@ describe('validation', () => {
     ).toThrow(/allowedNoteValues/);
 
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({
           rhythm: {
             allowedNoteValues: ['quarter', 'triplet' as 'quarter'],
@@ -142,7 +142,7 @@ describe('validation', () => {
 
   it('rejects negative and non-finite rhythmic weights', () => {
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({
           rhythm: {
             allowedNoteValues: ['quarter'],
@@ -155,7 +155,7 @@ describe('validation', () => {
     ).toThrow(/INVALID_RHYTHMIC_WEIGHT|finite number >= 0/);
 
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({
           rhythm: {
             allowedNoteValues: ['quarter'],
@@ -170,7 +170,7 @@ describe('validation', () => {
 
   it('rejects configurations where every weight is zero', () => {
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({
           rhythm: {
             allowedNoteValues: ['quarter', 'eighth'],
@@ -185,7 +185,7 @@ describe('validation', () => {
 
   it('rejects impossible measure configurations', () => {
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({
           timeSignature: { numerator: 3, denominator: 4 },
           rhythm: {
@@ -200,7 +200,7 @@ describe('validation', () => {
 
   it('rejects rest probabilities outside [0, 1]', () => {
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({
           rhythm: {
             allowedNoteValues: ['quarter'],
@@ -212,7 +212,7 @@ describe('validation', () => {
     ).toThrow(/restProbability/);
 
     expect(() =>
-      validateMelodyGenerationConfig(
+      prepareMelodyGeneration(
         validConfig({
           rhythm: {
             allowedNoteValues: ['quarter'],
@@ -225,13 +225,13 @@ describe('validation', () => {
   });
 
   it('rejects seeds outside the supported uint32 range', () => {
-    expect(() => validateMelodyGenerationConfig(validConfig({ seed: MIN_SEED - 1 }))).toThrow(
+    expect(() => prepareMelodyGeneration(validConfig({ seed: MIN_SEED - 1 }))).toThrow(
       /seed must be an integer/,
     );
-    expect(() => validateMelodyGenerationConfig(validConfig({ seed: MAX_SEED + 1 }))).toThrow(
+    expect(() => prepareMelodyGeneration(validConfig({ seed: MAX_SEED + 1 }))).toThrow(
       /seed must be an integer/,
     );
-    expect(() => validateMelodyGenerationConfig(validConfig({ seed: 1.5 }))).toThrow(
+    expect(() => prepareMelodyGeneration(validConfig({ seed: 1.5 }))).toThrow(
       /seed must be an integer/,
     );
   });
@@ -251,7 +251,61 @@ describe('validation', () => {
       },
     };
 
-    const validated = validateMelodyGenerationConfig(config);
-    expect(validated.candidates.every((candidate) => candidate.weight === 1)).toBe(true);
+    const prepared = prepareMelodyGeneration(config);
+    expect(prepared.candidates.every((candidate) => candidate.weight === 1)).toBe(true);
+  });
+
+  it('returns a config snapshot that is isolated from later input mutation', () => {
+    const config = validConfig({
+      timeSignature: { numerator: 4, denominator: 4 },
+      pitchRange: { min: 60, max: 72 },
+      rhythm: {
+        allowedNoteValues: ['quarter', 'eighth'],
+        allowDottedNotes: false,
+        weights: { quarter: 2, eighth: 1 },
+        restProbability: 0.1,
+      },
+      seed: 7,
+    });
+    const prepared = prepareMelodyGeneration(config);
+
+    expect(prepared.config).not.toBe(config);
+    expect(prepared.config.timeSignature).not.toBe(config.timeSignature);
+    expect(prepared.config.pitchRange).not.toBe(config.pitchRange);
+    expect(prepared.config.rhythm).not.toBe(config.rhythm);
+    expect(prepared.config.rhythm.allowedNoteValues).not.toBe(config.rhythm.allowedNoteValues);
+    expect(prepared.config.rhythm.weights).not.toBe(config.rhythm.weights);
+
+    config.numberOfBars = 99;
+    config.tempoBpm = 12;
+    config.root = 'F#';
+    config.scale = 'naturalMinor';
+    config.seed = 0;
+    config.timeSignature.numerator = 7;
+    config.timeSignature.denominator = 8;
+    config.pitchRange.min = 0;
+    config.pitchRange.max = 12;
+    config.rhythm.allowDottedNotes = true;
+    config.rhythm.restProbability = 1;
+    config.rhythm.allowedNoteValues = ['whole'];
+    if (config.rhythm.weights !== undefined) {
+      config.rhythm.weights.quarter = 0;
+    }
+
+    expect(prepared.config).toEqual({
+      numberOfBars: 2,
+      timeSignature: { numerator: 4, denominator: 4 },
+      root: 'C',
+      scale: 'major',
+      pitchRange: { min: 60, max: 72 },
+      tempoBpm: 100,
+      rhythm: {
+        allowedNoteValues: ['quarter', 'eighth'],
+        allowDottedNotes: false,
+        weights: { quarter: 2, eighth: 1 },
+        restProbability: 0.1,
+      },
+      seed: 7,
+    });
   });
 });

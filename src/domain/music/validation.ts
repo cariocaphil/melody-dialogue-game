@@ -19,11 +19,21 @@ import {
 } from './rhythmGenerator.ts';
 import { isPitchClass, isScaleType } from './scales.ts';
 import { isSupportedDenominator, measureCapacityTicks } from './timeSignatures.ts';
-import type { MelodyGenerationConfig, RhythmicCandidate } from './types.ts';
+import type {
+  MelodyGenerationConfig,
+  MidiPitch,
+  RhythmGenerationConfig,
+  RhythmicCandidate,
+  RhythmicWeights,
+} from './types.ts';
 
-export type ValidatedMelodyGeneration = {
+/**
+ * Immutable generation inputs plus shared precomputation (pitches, candidates, reachability).
+ * Produced by {@link prepareMelodyGeneration}; safe to reuse across measures.
+ */
+export type PreparedMelodyGeneration = {
   config: MelodyGenerationConfig;
-  availablePitches: readonly number[];
+  availablePitches: readonly MidiPitch[];
   candidates: readonly RhythmicCandidate[];
   capacityTicks: number;
   reachability: RhythmReachability;
@@ -35,8 +45,7 @@ function assertPositiveInteger(value: number, code: MusicDomainError['code'], la
   }
 }
 
-function validateWeights(config: MelodyGenerationConfig): void {
-  const weights = config.rhythm.weights;
+function validateWeights(weights: RhythmGenerationConfig['weights']): void {
   if (weights === undefined) {
     return;
   }
@@ -55,12 +64,48 @@ function validateWeights(config: MelodyGenerationConfig): void {
 }
 
 /**
- * Validate a melody generation configuration and prepare shared generation state.
- * Reachability is computed once and reused for every measure.
+ * Deep-copy config fields so later mutation of the caller's objects cannot affect generation.
  */
-export function validateMelodyGenerationConfig(
+function snapshotConfig(config: MelodyGenerationConfig): MelodyGenerationConfig {
+  const weights: RhythmicWeights | undefined =
+    config.rhythm.weights === undefined ? undefined : { ...config.rhythm.weights };
+
+  const snapshot: MelodyGenerationConfig = {
+    numberOfBars: config.numberOfBars,
+    timeSignature: {
+      numerator: config.timeSignature.numerator,
+      denominator: config.timeSignature.denominator,
+    },
+    root: config.root,
+    scale: config.scale,
+    pitchRange: {
+      min: config.pitchRange.min,
+      max: config.pitchRange.max,
+    },
+    tempoBpm: config.tempoBpm,
+    rhythm: {
+      allowedNoteValues: [...config.rhythm.allowedNoteValues],
+      allowDottedNotes: config.rhythm.allowDottedNotes,
+      restProbability: config.rhythm.restProbability,
+      ...(weights === undefined ? {} : { weights }),
+    },
+  };
+
+  if (config.seed !== undefined) {
+    snapshot.seed = config.seed;
+  }
+
+  return snapshot;
+}
+
+/**
+ * Validate a melody generation configuration and build shared generation state.
+ * Reachability is computed once and reused for every measure.
+ * The returned `config` is a snapshot; mutating the input afterward has no effect.
+ */
+export function prepareMelodyGeneration(
   config: MelodyGenerationConfig,
-): ValidatedMelodyGeneration {
+): PreparedMelodyGeneration {
   assertPositiveInteger(config.numberOfBars, 'INVALID_BAR_COUNT', 'numberOfBars');
   if (config.numberOfBars > MAX_NUMBER_OF_BARS) {
     throw new MusicDomainError(
@@ -122,14 +167,6 @@ export function validateMelodyGenerationConfig(
     );
   }
 
-  const availablePitches = pitchesInScaleAndRange(config.root, config.scale, config.pitchRange);
-  if (availablePitches.length === 0) {
-    throw new MusicDomainError(
-      'EMPTY_PITCH_COLLECTION',
-      'Pitch range contains no pitches from the selected scale.',
-    );
-  }
-
   const { allowedNoteValues, restProbability } = config.rhythm;
   if (!Array.isArray(allowedNoteValues) || allowedNoteValues.length === 0) {
     throw new MusicDomainError(
@@ -157,7 +194,7 @@ export function validateMelodyGenerationConfig(
     );
   }
 
-  validateWeights(config);
+  validateWeights(config.rhythm.weights);
 
   if (config.seed !== undefined && !isValidSeed(config.seed)) {
     throw new MusicDomainError(
@@ -166,7 +203,20 @@ export function validateMelodyGenerationConfig(
     );
   }
 
-  const candidates = expandRhythmicCandidates(config.rhythm);
+  const snapshot = snapshotConfig(config);
+  const availablePitches = pitchesInScaleAndRange(
+    snapshot.root,
+    snapshot.scale,
+    snapshot.pitchRange,
+  );
+  if (availablePitches.length === 0) {
+    throw new MusicDomainError(
+      'EMPTY_PITCH_COLLECTION',
+      'Pitch range contains no pitches from the selected scale.',
+    );
+  }
+
+  const candidates = expandRhythmicCandidates(snapshot.rhythm);
   if (candidates.length === 0) {
     throw new MusicDomainError(
       'NO_FEASIBLE_DURATIONS',
@@ -174,14 +224,14 @@ export function validateMelodyGenerationConfig(
     );
   }
 
-  const capacityTicks = measureCapacityTicks(config.timeSignature);
+  const capacityTicks = measureCapacityTicks(snapshot.timeSignature);
   const reachability = buildRhythmReachability(capacityTicks, candidates);
   // Reachability uses only positively weighted, positive-duration candidates.
   // canFill[capacity] therefore already guarantees a feasible complete fill.
   assertMeasureFillable(reachability);
 
   return {
-    config,
+    config: snapshot,
     availablePitches,
     candidates,
     capacityTicks,

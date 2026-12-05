@@ -2,7 +2,7 @@ import { ticksFor } from './durations.ts';
 import { invariantError } from './errors.ts';
 import { createRandom, createSeededRandom, nextInt, type RandomSource } from './random.ts';
 import { fillMeasureDurations } from './rhythmGenerator.ts';
-import { validateMelodyGenerationConfig } from './validation.ts';
+import { prepareMelodyGeneration } from './validation.ts';
 import type {
   MelodicEvent,
   Melody,
@@ -67,29 +67,29 @@ function createEvent(
 }
 
 /**
- * Generate a monophonic melody from a validated configuration.
+ * Generate a monophonic melody from a prepared configuration.
  * Pitch selection is uniform among scale pitches in range.
  */
 export function generateMelody(
   config: MelodyGenerationConfig,
   options?: GenerateMelodyOptions,
 ): Melody {
-  const validated = validateMelodyGenerationConfig(config);
-  const random = resolveRandom(config, options);
+  const prepared = prepareMelodyGeneration(config);
+  const random = resolveRandom(prepared.config, options);
 
   const measures: Measure[] = [];
-  for (let bar = 0; bar < validated.config.numberOfBars; bar += 1) {
+  for (let bar = 0; bar < prepared.config.numberOfBars; bar += 1) {
     const durations = fillMeasureDurations(
-      validated.candidates,
-      validated.reachability,
+      prepared.candidates,
+      prepared.reachability,
       random,
     );
 
     const events = durations.map((candidate) =>
       createEvent(
         candidate,
-        validated.availablePitches,
-        validated.config.rhythm.restProbability,
+        prepared.availablePitches,
+        prepared.config.rhythm.restProbability,
         random,
       ),
     );
@@ -98,14 +98,14 @@ export function generateMelody(
   }
 
   return {
-    tempoBpm: validated.config.tempoBpm,
+    tempoBpm: prepared.config.tempoBpm,
     timeSignature: {
-      numerator: validated.config.timeSignature.numerator,
-      denominator: validated.config.timeSignature.denominator,
+      numerator: prepared.config.timeSignature.numerator,
+      denominator: prepared.config.timeSignature.denominator,
     },
     key: {
-      root: validated.config.root,
-      scale: validated.config.scale,
+      root: prepared.config.root,
+      scale: prepared.config.scale,
     },
     measures,
   };
