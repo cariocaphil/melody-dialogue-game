@@ -81,8 +81,9 @@ describe('rhythmGenerator', () => {
   });
 
   it('never leaves an unreachable remainder', () => {
-    // Only dotted quarters (720) and sixteenths (120) in 4/4 (1920):
-    // 720 alone cannot fill 1920 without help; with sixteenths it can.
+    // Quarters and sixteenths with dotted variants enabled → quarter, dottedQuarter,
+    // sixteenth, and dottedSixteenth in 4/4 (1920). Reachability must still avoid
+    // stuck remainders under heavy weight toward longer values.
     const capacity = 1920;
     const candidates = candidatesFrom(['quarter', 'sixteenth'], true, {
       quarter: 100,
