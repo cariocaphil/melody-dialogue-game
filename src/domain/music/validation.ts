@@ -176,20 +176,9 @@ export function validateMelodyGenerationConfig(
 
   const capacityTicks = measureCapacityTicks(config.timeSignature);
   const reachability = buildRhythmReachability(capacityTicks, candidates);
+  // Reachability uses only positively weighted, positive-duration candidates.
+  // canFill[capacity] therefore already guarantees a feasible complete fill.
   assertMeasureFillable(reachability);
-
-  const positivelyWeightedFeasible = candidates.some(
-    (candidate) =>
-      candidate.weight > 0 &&
-      candidate.durationTicks <= capacityTicks &&
-      reachability.canFill[capacityTicks - candidate.durationTicks] === true,
-  );
-  if (!positivelyWeightedFeasible) {
-    throw new MusicDomainError(
-      'NO_FEASIBLE_DURATIONS',
-      'No positively weighted duration can start a complete measure fill.',
-    );
-  }
 
   return {
     config,
