@@ -96,6 +96,19 @@ describe('rhythmGenerator', () => {
     }
   });
 
+  it('ignores zero-duration candidates so measure filling still progresses', () => {
+    const capacity = measureCapacityTicks({ numerator: 4, denominator: 4 });
+    const candidates: RhythmicCandidate[] = [
+      { noteValue: 'quarter', durationTicks: 0, weight: 1_000 },
+      { noteValue: 'quarter', durationTicks: 480, weight: 1 },
+    ];
+    const reachability = buildRhythmReachability(capacity, candidates);
+    const selected = fillMeasureDurations(candidates, reachability, createSeededRandom(1));
+
+    expect(selected.every((item) => item.durationTicks > 0)).toBe(true);
+    expect(selected.reduce((sum, item) => sum + item.durationTicks, 0)).toBe(capacity);
+  });
+
   it('reuses the same reachability table for multiple measures', () => {
     const capacity = measureCapacityTicks({ numerator: 4, denominator: 4 });
     const candidates = candidatesFrom(['quarter', 'eighth']);

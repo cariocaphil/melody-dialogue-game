@@ -70,7 +70,12 @@ function feasibleCandidates(
   reachability: RhythmReachability,
 ): RhythmicCandidate[] {
   return candidates.filter((candidate) => {
-    if (candidate.weight <= 0 || candidate.durationTicks > remainingTicks) {
+    // Non-positive durations must be excluded so the fill loop always makes progress.
+    if (
+      candidate.weight <= 0 ||
+      candidate.durationTicks <= 0 ||
+      candidate.durationTicks > remainingTicks
+    ) {
       return false;
     }
     const after = remainingTicks - candidate.durationTicks;
