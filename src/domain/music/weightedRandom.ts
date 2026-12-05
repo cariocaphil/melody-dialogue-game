@@ -1,3 +1,4 @@
+import { invariantError } from './errors.ts';
 import type { RandomSource } from './random.ts';
 
 export type WeightedItem<T> = {
@@ -17,13 +18,13 @@ export function pickWeighted<T>(
   random: RandomSource,
 ): T {
   if (items.length === 0) {
-    throw new Error('pickWeighted requires at least one item');
+    throw invariantError('pickWeighted requires at least one item');
   }
 
   let maxWeight = 0;
   for (const entry of items) {
     if (!(entry.weight > 0) || !Number.isFinite(entry.weight)) {
-      throw new Error('pickWeighted requires finite positive weights');
+      throw invariantError('pickWeighted requires finite positive weights');
     }
     if (entry.weight > maxWeight) {
       maxWeight = entry.weight;
@@ -50,7 +51,7 @@ export function pickWeighted<T>(
 
   const last = normalized[normalized.length - 1];
   if (last === undefined) {
-    throw new Error('pickWeighted unexpectedly empty after validation');
+    throw invariantError('pickWeighted unexpectedly empty after validation');
   }
   return last.item;
 }

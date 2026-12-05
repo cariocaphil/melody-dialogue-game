@@ -1,4 +1,5 @@
 import { ticksFor } from './durations.ts';
+import { invariantError } from './errors.ts';
 import { createRandom, createSeededRandom, nextInt, type RandomSource } from './random.ts';
 import { fillMeasureDurations } from './rhythmGenerator.ts';
 import { validateMelodyGenerationConfig } from './validation.ts';
@@ -38,7 +39,7 @@ function createEvent(
   const durationTicks = ticksFor(candidate.noteValue);
   // Ensure note value and ticks stay consistent even if candidate data is reused.
   if (durationTicks !== candidate.durationTicks) {
-    throw new Error(
+    throw invariantError(
       `Inconsistent duration for ${candidate.noteValue}: expected ${durationTicks}, got ${candidate.durationTicks}.`,
     );
   }
@@ -54,7 +55,7 @@ function createEvent(
 
   const midi = availablePitches[nextInt(random, availablePitches.length)];
   if (midi === undefined) {
-    throw new Error('Available pitch collection unexpectedly empty during generation.');
+    throw invariantError('Available pitch collection unexpectedly empty during generation.');
   }
 
   return {

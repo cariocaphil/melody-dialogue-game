@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_SEED, MIN_SEED } from './constants.ts';
+import { MusicDomainError } from './errors.ts';
 import { createSeededRandom, isValidSeed, nextInt } from './random.ts';
 
 describe('random', () => {
@@ -44,5 +45,11 @@ describe('random', () => {
       next: () => 0.999,
     };
     expect(nextInt(random, 4)).toBe(3);
+  });
+
+  it('rejects non-positive lengths with MusicDomainError', () => {
+    const random = { next: () => 0 };
+    expect(() => nextInt(random, 0)).toThrow(MusicDomainError);
+    expect(() => nextInt(random, 0)).toThrow(/positive length/);
   });
 });

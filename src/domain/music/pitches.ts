@@ -1,4 +1,5 @@
 import { MIDI_MAX, MIDI_MIN, PITCH_CLASS_TO_SEMITONE } from './constants.ts';
+import { invariantError } from './errors.ts';
 import { scaleSemitoneClasses } from './scales.ts';
 import type { MidiPitch, PitchClass, PitchRange, ScaleType } from './types.ts';
 
@@ -15,7 +16,7 @@ export function pitchClassFromMidi(midi: MidiPitch): PitchClass {
   const pitchClasses = Object.entries(PITCH_CLASS_TO_SEMITONE) as [PitchClass, number][];
   const match = pitchClasses.find(([, value]) => value === semitone);
   if (match === undefined) {
-    throw new Error(`Unable to resolve pitch class for MIDI ${midi}`);
+    throw invariantError(`Unable to resolve pitch class for MIDI ${midi}`);
   }
   return match[0];
 }

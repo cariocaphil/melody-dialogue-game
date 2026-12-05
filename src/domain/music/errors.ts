@@ -14,7 +14,9 @@ export type MusicDomainErrorCode =
   | 'INVALID_SCALE'
   | 'INVALID_ROOT'
   | 'INVALID_ALLOWED_NOTE_VALUE'
-  | 'CONFIGURATION_LIMIT_EXCEEDED';
+  | 'CONFIGURATION_LIMIT_EXCEEDED'
+  /** Broken internal invariant or misuse of a low-level helper (not a config validation failure). */
+  | 'INTERNAL_INVARIANT';
 
 export class MusicDomainError extends Error {
   readonly code: MusicDomainErrorCode;
@@ -24,4 +26,9 @@ export class MusicDomainError extends Error {
     this.name = 'MusicDomainError';
     this.code = code;
   }
+}
+
+/** Throw a domain error for violated internal invariants or invalid helper preconditions. */
+export function invariantError(message: string): MusicDomainError {
+  return new MusicDomainError('INTERNAL_INVARIANT', message);
 }

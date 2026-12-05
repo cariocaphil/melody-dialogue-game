@@ -1,4 +1,5 @@
 import { MAX_SEED, MIN_SEED } from './constants.ts';
+import { invariantError } from './errors.ts';
 
 /**
  * Abstraction over randomness for reproducible and injectable generation.
@@ -44,7 +45,7 @@ export function isValidSeed(seed: number): boolean {
 /** Pick a uniform integer index in [0, length). */
 export function nextInt(random: RandomSource, length: number): number {
   if (length <= 0) {
-    throw new Error('nextInt requires a positive length');
+    throw invariantError('nextInt requires a positive length');
   }
   return Math.floor(random.next() * length);
 }

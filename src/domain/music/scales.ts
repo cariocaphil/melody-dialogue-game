@@ -1,4 +1,5 @@
 import { PITCH_CLASSES, PITCH_CLASS_TO_SEMITONE } from './constants.ts';
+import { invariantError } from './errors.ts';
 import type { PitchClass, ScaleType } from './types.ts';
 
 /**
@@ -27,7 +28,7 @@ export function scalePitchClasses(root: PitchClass, scale: ScaleType): PitchClas
     const semitone = (rootSemitone + interval) % 12;
     const pitchClass = PITCH_CLASSES[semitone];
     if (pitchClass === undefined) {
-      throw new Error(`Unexpected semitone index: ${semitone}`);
+      throw invariantError(`Unexpected semitone index: ${semitone}`);
     }
     return pitchClass;
   });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MusicDomainError } from './errors.ts';
 import type { RandomSource } from './random.ts';
 import { pickWeighted } from './weightedRandom.ts';
 
@@ -31,9 +32,19 @@ describe('weightedRandom', () => {
   });
 
   it('throws when given an empty candidate list', () => {
+    expect(() => pickWeighted([], sequenceRandom([0]))).toThrow(MusicDomainError);
     expect(() => pickWeighted([], sequenceRandom([0]))).toThrow(
-      'pickWeighted requires at least one item',
+      /pickWeighted requires at least one item/,
     );
+  });
+
+  it('throws MusicDomainError for non-positive weights', () => {
+    expect(() =>
+      pickWeighted([{ item: 'a', weight: 0 }], sequenceRandom([0])),
+    ).toThrow(MusicDomainError);
+    expect(() =>
+      pickWeighted([{ item: 'a', weight: 0 }], sequenceRandom([0])),
+    ).toThrow(/finite positive weights/);
   });
 
   it('preserves relative selection with extremely large finite weights', () => {

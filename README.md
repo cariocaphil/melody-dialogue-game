@@ -62,6 +62,8 @@ Framework-independent melody generation lives under `src/domain/music/`. It has 
 | `melodyGenerator.ts` | End-to-end melody generation |
 | `errors.ts` | Typed `MusicDomainError` |
 
+Invalid configuration and internal invariant failures both throw `MusicDomainError`. Config issues use specific codes (for example `INVALID_TEMPO`); broken helper preconditions and unreachable internal states use `INTERNAL_INVARIANT`. Catching `MusicDomainError` covers the full domain error surface.
+
 ### Supported parameters
 
 - Bars (1–64), tempo (1–400 BPM), optional seed (`0`–`2³²−1`)
