@@ -8,9 +8,15 @@
  * subscribers (if introduced later) are not wiped — callers must still honor
  * the single-active-player convention.
  *
+ * Interruption / look-ahead: Transport callbacks fire slightly before the audible
+ * time. By then `triggerAttackRelease` may already have scheduled Web Audio
+ * envelope events that `transport.clear` and `triggerRelease` cannot cancel.
+ * Stopping therefore disposes the Synth (disconnecting it from the destination)
+ * and recreates a fresh instance on the next play.
+ *
  * Verified against tone@15.1.22:
  * - `start`, `getTransport`, `scheduleOnce`, `clear(id)`, `stop`
- * - `Synth.triggerAttackRelease` / `triggerRelease` (monophonic; not `releaseAll`)
+ * - `Synth.triggerAttackRelease` / `dispose` (monophonic; not `releaseAll`)
  * - `getDraw().schedule` / `getDraw().cancel` for visual sync
  */
 
@@ -81,7 +87,7 @@ export class MelodyPlayer {
         return;
       }
       this.clearOwnedTransportEvents();
-      this.silenceSynth();
+      this.disposeSynth();
       this.stopTransportKeepingSession();
       const normalized =
         error instanceof Error ? error : new Error('Failed to schedule melody playback.');
@@ -89,7 +95,7 @@ export class MelodyPlayer {
     }
   }
 
-  /** Cancel owned Transport events, silence the synth, and invalidate the session. */
+  /** Cancel owned Transport events, dispose the synth, and invalidate the session. */
   stop(): void {
     if (this.disposed) {
       return;
@@ -103,8 +109,6 @@ export class MelodyPlayer {
       return;
     }
     this.beginSession();
-    this.synth?.dispose();
-    this.synth = null;
     this.disposed = true;
   }
 
@@ -116,7 +120,7 @@ export class MelodyPlayer {
   private beginSession(): number {
     this.sessionId += 1;
     this.clearOwnedTransportEvents();
-    this.silenceSynth();
+    this.disposeSynth();
     this.cancelOwnedDrawEvents();
     this.stopTransportKeepingSession();
     return this.sessionId;
@@ -127,6 +131,18 @@ export class MelodyPlayer {
       return;
     }
     this.synth = new Synth(SYNTH_OPTIONS).toDestination();
+  }
+
+  /**
+   * Dispose the current synth so look-ahead-scheduled Web Audio events cannot
+   * keep sounding after interruption. The next play recreates a fresh synth.
+   */
+  private disposeSynth(): void {
+    if (this.synth === null) {
+      return;
+    }
+    this.synth.dispose();
+    this.synth = null;
   }
 
   private scheduleMelody(
@@ -188,10 +204,6 @@ export class MelodyPlayer {
       transport.clear(eventId);
     }
     this.ownedEventIds.clear();
-  }
-
-  private silenceSynth(): void {
-    this.synth?.triggerRelease();
   }
 
   /**

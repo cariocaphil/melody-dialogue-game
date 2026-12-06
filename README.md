@@ -160,6 +160,10 @@ Domain events store duration in ticks (`TICKS_PER_QUARTER = 480`). Playback conv
 
 The app uses a **single** `MelodyPlayer` against the shared Tone Transport. The player tracks only the Transport event IDs it creates and clears them with `transport.clear(id)`. It does not call global `transport.cancel()`, so unrelated Transport subscribers would not be wiped—callers must still keep a single active player.
 
+### Stopping and look-ahead
+
+Tone’s Transport invokes scheduled callbacks slightly before the audible time (look-ahead). By then `triggerAttackRelease` may already have queued Web Audio envelope events that clearing Transport IDs cannot undo. On Stop (and when starting a new session), `MelodyPlayer` **disposes** the current `Synth` so those events cannot keep sounding, then creates a fresh synth on the next Play.
+
 ### Browser autoplay restrictions
 
 Browsers require a user gesture before starting the audio context. The first Play / Replay click calls `Tone.start()`. Without that gesture, initialization fails and the UI shows an accessible error.

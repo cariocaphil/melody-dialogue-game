@@ -15,6 +15,7 @@ const {
   mockTriggerRelease,
   mockSynthDispose,
   mockToDestination,
+  mockSynthConstructor,
   scheduledCallbacks,
   drawCallbacks,
 } = vi.hoisted(() => {
@@ -50,6 +51,7 @@ const {
     mockToDestination: vi.fn(function toDestination(this: unknown) {
       return this;
     }),
+    mockSynthConstructor: vi.fn(),
     mockStart: vi.fn((): Promise<void> => Promise.resolve()),
   };
 });
@@ -60,6 +62,10 @@ vi.mock('tone', () => {
     triggerRelease = mockTriggerRelease;
     dispose = mockSynthDispose;
     toDestination = mockToDestination;
+
+    constructor(...args: unknown[]) {
+      mockSynthConstructor(...args);
+    }
   }
 
   const transport = {
@@ -171,7 +177,7 @@ describe('MelodyPlayer', () => {
     player.dispose();
   });
 
-  it('clears only owned Transport event IDs on stop (never transport.cancel)', async () => {
+  it('clears owned Transport IDs and disposes the synth on stop (never transport.cancel)', async () => {
     const player = new MelodyPlayer();
     await player.play(shortMelody());
     const ownedIds = scheduledCallbacks.map((entry) => entry.id);
@@ -182,9 +188,29 @@ describe('MelodyPlayer', () => {
     for (const id of ownedIds) {
       expect(mockClear).toHaveBeenCalledWith(id);
     }
-    expect(mockTriggerRelease).toHaveBeenCalled();
+    expect(mockSynthDispose).toHaveBeenCalledOnce();
+    expect(mockTriggerRelease).not.toHaveBeenCalled();
     expect(mockTransportStop).toHaveBeenCalled();
     expect(mockDrawCancel).toHaveBeenCalledWith(0);
+  });
+
+  it('disposes the synth after look-ahead has already scheduled a note attack', async () => {
+    const player = new MelodyPlayer();
+    await player.play(shortMelody());
+
+    // Simulate Transport look-ahead: callback runs and queues Web Audio events.
+    fireTransportAt(0, 10);
+    expect(mockTriggerAttackRelease).toHaveBeenCalledTimes(1);
+
+    const pendingAfterLookAhead = [...scheduledCallbacks];
+    player.stop();
+
+    expect(mockSynthDispose).toHaveBeenCalledOnce();
+
+    for (const entry of pendingAfterLookAhead) {
+      entry.callback(100 + entry.time);
+    }
+    expect(mockTriggerAttackRelease).toHaveBeenCalledTimes(1);
   });
 
   it('prevents already-scheduled note callbacks from sounding after stop', async () => {
@@ -202,6 +228,41 @@ describe('MelodyPlayer', () => {
 
     expect(mockTriggerAttackRelease).not.toHaveBeenCalled();
     expect(onEventStart).not.toHaveBeenCalled();
+    expect(mockSynthDispose).toHaveBeenCalledOnce();
+  });
+
+  it('ignores stale session callbacks after synthesizer recreation', async () => {
+    const player = new MelodyPlayer();
+    const firstEventStart = vi.fn();
+    const secondEventStart = vi.fn();
+
+    await player.play(shortMelody(), { onEventStart: firstEventStart });
+    expect(mockSynthConstructor).toHaveBeenCalledTimes(1);
+    const sessionOneCallbacks = [...scheduledCallbacks];
+
+    player.stop();
+    expect(mockSynthDispose).toHaveBeenCalledOnce();
+
+    await player.play(shortMelody(), { onEventStart: secondEventStart });
+    expect(mockSynthConstructor).toHaveBeenCalledTimes(2);
+    expect(mockToDestination).toHaveBeenCalledTimes(2);
+
+    // Stale session-1 callbacks must not drive audio or UI.
+    for (const entry of sessionOneCallbacks) {
+      entry.callback(200 + entry.time);
+    }
+    expect(mockTriggerAttackRelease).not.toHaveBeenCalled();
+    expect(firstEventStart).not.toHaveBeenCalled();
+    expect(secondEventStart).not.toHaveBeenCalled();
+
+    // Fresh session-2 callbacks still work on the new synth.
+    fireTransportAt(0, 20);
+    expect(mockTriggerAttackRelease).toHaveBeenCalledTimes(1);
+    fireDrawAt(20);
+    expect(secondEventStart).toHaveBeenCalledWith(0);
+    expect(firstEventStart).not.toHaveBeenCalled();
+
+    player.dispose();
   });
 
   it('cancels a previous session when play is requested again', async () => {
@@ -217,6 +278,8 @@ describe('MelodyPlayer', () => {
     for (const id of firstIds) {
       expect(mockClear).toHaveBeenCalledWith(id);
     }
+    expect(mockSynthDispose).toHaveBeenCalled();
+    expect(mockSynthConstructor).toHaveBeenCalledTimes(2);
     expect(secondStarted).toHaveBeenCalledOnce();
     expect(firstComplete).not.toHaveBeenCalled();
   });
