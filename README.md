@@ -1,6 +1,6 @@
 # Melodic Dialogue
 
-Melodic Dialogue is an interactive educational music game in which the computer generates an aleatoric melodic phrase and the player composes its continuation. Over time, the player will be able to listen to, visualize, and experiment with the resulting composition.
+Melodic Dialogue is an interactive educational music game in which the computer generates an aleatoric melodic phrase and the player will eventually compose its continuation. Today you can generate a configurable melody, inspect it as a sequence of note and rest tiles, and play it back in the browser. Player composition, staff notation, and turn-based dialogue gameplay are still ahead.
 
 ## Technology Stack
 
@@ -36,7 +36,7 @@ pnpm install
 
 ## Internationalization
 
-UI copy is managed with `i18next` and `react-i18next`. Initialization lives in `src/i18n/index.ts`, and English resources are in `src/i18n/locales/en/translation.json`. English is the default and fallback language. There is no language selector or automatic detection yet.
+UI copy is managed with `i18next` and `react-i18next`. Initialization lives in `src/i18n/index.ts`, and English resources are in `src/i18n/locales/en/translation.json` (including the `playback.*` strings for the home-page controls). English is the default and fallback language. There is no language selector or automatic detection yet.
 
 To add another language:
 
@@ -61,6 +61,7 @@ Framework-independent melody generation lives under `src/domain/music/`. It has 
 | `rhythmGenerator.ts` | Exact measure filling with shared reachability DP |
 | `validation.ts` | `prepareMelodyGeneration` — validate config, snapshot it, and build shared generation state |
 | `melodyGenerator.ts` | End-to-end melody generation |
+| `demoConfig.ts` | Default `MelodyGenerationConfig` used by the home-page Generate control |
 | `errors.ts` | Typed `MusicDomainError` |
 
 Invalid configuration and internal invariant failures both throw `MusicDomainError`. Config issues use specific codes (for example `INVALID_TEMPO`); broken helper preconditions and unreachable internal states use `INTERNAL_INVARIANT`. Catching `MusicDomainError` covers the full domain error surface.
@@ -135,16 +136,19 @@ const melody = generateMelody({
 });
 ```
 
+The home page uses the same parameters via `DEFAULT_DEMO_MELODY_CONFIG` in `demoConfig.ts`, without a fixed seed so each Generate produces a new melody.
+
 ## Audio Playback
 
-Browser playback lives under `src/audio/` and is deliberately separate from the musical domain. Tone.js is used only in this layer.
+Browser playback lives under `src/audio/` (plus the React hook under `src/hooks/`) and is deliberately separate from the musical domain. Tone.js is used only in the audio player layer.
 
 | Module | Responsibility |
 | --- | --- |
-| `timing.ts` | Tick ↔ seconds conversion using `TICKS_PER_QUARTER` and quarter-note BPM |
-| `pitch.ts` | MIDI → frequency (Hz) and scientific note names |
-| `MelodyPlayer.ts` | Tone.js `Synth` + Transport scheduling, stop/dispose, session guards, scheduled-callback `onError` |
-| `hooks/useMelodyPlayback.ts` | React lifecycle, status, active-event highlighting; Play and Replay share one restart callback |
+| `src/audio/types.ts` | Playback status and player callback types |
+| `src/audio/timing.ts` | Tick ↔ seconds conversion using `TICKS_PER_QUARTER` and quarter-note BPM |
+| `src/audio/pitch.ts` | MIDI → frequency (Hz) and scientific note names |
+| `src/audio/MelodyPlayer.ts` | Tone.js `Synth` + Transport scheduling, stop/dispose, session guards, scheduled-callback `onError` |
+| `src/hooks/useMelodyPlayback.ts` | React lifecycle, status, active-event highlighting; Play and Replay share one restart callback |
 
 ### Ticks, tempo, and scheduling
 
@@ -182,7 +186,8 @@ Browsers require a user gesture before starting the audio context. The first Pla
 
 ## Current limitations
 
-- No professional staff notation, configuration UI, or player composition yet
+- No professional staff notation, generation configuration UI, or player composition yet
+- No musical dialogue / turn-based game loop (the Start Game control remains disabled)
 - Pitch selection is uniform (no contour or interval constraints yet)
 - No tuplets, swing, ties across bar lines, polyphony, instrument selection, or mid-melody meter changes
 - Playback is monophonic with a fixed simple synthesizer (no samples)
