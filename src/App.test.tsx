@@ -1,6 +1,19 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from './App.tsx';
+
+vi.mock('./hooks/useMelodyPlayback.ts', () => ({
+  useMelodyPlayback: () => ({
+    status: 'idle',
+    activeEventIndex: null,
+    error: null,
+    melody: null,
+    setMelody: vi.fn(),
+    play: vi.fn(async () => undefined),
+    stop: vi.fn(),
+    replay: vi.fn(async () => undefined),
+  }),
+}));
 
 describe('App', () => {
   it('renders the application title and subtitle', () => {
@@ -14,14 +27,11 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders the static visualization of an unfinished melodic phrase', () => {
+  it('renders the melody playback workspace', () => {
     render(<App />);
 
-    expect(
-      screen.getByRole('img', {
-        name: /five-line musical staff showing an opening four-note melodic phrase/i,
-      }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Melody playback' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Generate melody' })).toBeInTheDocument();
   });
 
   it('renders the three gameplay instructions: listen, continue, compose', () => {
