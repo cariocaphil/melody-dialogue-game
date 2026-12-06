@@ -164,6 +164,8 @@ The app uses a **single** `MelodyPlayer` against the shared Tone Transport. The 
 
 Tone’s Transport invokes scheduled callbacks slightly before the audible time (look-ahead). By then `triggerAttackRelease` may already have queued Web Audio envelope events that clearing Transport IDs cannot undo. On Stop (and when starting a new session), `MelodyPlayer` **disposes** the current `Synth` so those events cannot keep sounding, then creates a fresh synth on the next Play.
 
+Failures inside Transport or Draw callbacks abort the active session and surface through `onError` (with the same session guards used for stop / overlapping play).
+
 ### Browser autoplay restrictions
 
 Browsers require a user gesture before starting the audio context. The first Play / Replay click calls `Tone.start()`. Without that gesture, initialization fails and the UI shows an accessible error.

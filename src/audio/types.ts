@@ -7,6 +7,6 @@ export type MelodyPlayerCallbacks = {
   onEventStart?: (eventIndex: number) => void;
   /** Invoked (via Tone.Draw) when playback reaches the end of the melody. */
   onComplete?: () => void;
-  /** Invoked when audio initialization or scheduling fails. */
+  /** Invoked when audio initialization, scheduling, or a scheduled callback fails. */
   onError?: (error: Error) => void;
 };

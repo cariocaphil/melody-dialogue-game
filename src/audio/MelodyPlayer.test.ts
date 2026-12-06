@@ -132,6 +132,8 @@ describe('MelodyPlayer', () => {
     scheduledCallbacks.length = 0;
     drawCallbacks.length = 0;
     mockStart.mockImplementation((): Promise<void> => Promise.resolve());
+    mockTriggerAttackRelease.mockReset();
+    mockTriggerAttackRelease.mockImplementation(() => undefined);
   });
 
   it('schedules notes and rests in order and reports completion via Draw', async () => {
@@ -360,6 +362,85 @@ describe('MelodyPlayer', () => {
 
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'AudioContext blocked' }));
     expect(mockScheduleOnce).not.toHaveBeenCalled();
+  });
+
+  it('reports triggerAttackRelease failures through onError and aborts the session', async () => {
+    const player = new MelodyPlayer();
+    const onError = vi.fn();
+    const onComplete = vi.fn();
+    const attackError = new Error('synth failed');
+    mockTriggerAttackRelease.mockImplementationOnce(() => {
+      throw attackError;
+    });
+
+    await player.play(shortMelody(), { onError, onComplete });
+    const pending = [...scheduledCallbacks];
+
+    fireTransportAt(0, 10);
+
+    expect(onError).toHaveBeenCalledWith(attackError);
+    expect(mockSynthDispose).toHaveBeenCalled();
+
+    for (const entry of pending) {
+      entry.callback(100 + entry.time);
+    }
+    expect(mockTriggerAttackRelease).toHaveBeenCalledTimes(1);
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it('reports onEventStart failures through onError and aborts the session', async () => {
+    const player = new MelodyPlayer();
+    const onError = vi.fn();
+    const uiError = new Error('UI highlight failed');
+    const onEventStart = vi.fn(() => {
+      throw uiError;
+    });
+
+    await player.play(shortMelody(), { onError, onEventStart });
+
+    fireTransportAt(0, 10);
+    fireDrawAt(10);
+
+    expect(onError).toHaveBeenCalledWith(uiError);
+    expect(mockSynthDispose).toHaveBeenCalled();
+  });
+
+  it('reports onComplete failures through onError', async () => {
+    const player = new MelodyPlayer();
+    const onError = vi.fn();
+    const completeError = new Error('completion handler failed');
+    const onComplete = vi.fn(() => {
+      throw completeError;
+    });
+
+    await player.play(shortMelody(), { onError, onComplete });
+
+    fireTransportAt(3, 13);
+    fireDrawAt(13);
+
+    expect(onError).toHaveBeenCalledWith(completeError);
+    expect(mockSynthDispose).toHaveBeenCalled();
+  });
+
+  it('does not report onError for stale session callbacks that would throw', async () => {
+    const player = new MelodyPlayer();
+    const onError = vi.fn();
+    mockTriggerAttackRelease.mockImplementation(() => {
+      throw new Error('should stay silent for stale session');
+    });
+
+    await player.play(shortMelody(), { onError });
+    const pending = [...scheduledCallbacks];
+    player.stop();
+    onError.mockClear();
+    mockTriggerAttackRelease.mockClear();
+
+    for (const entry of pending) {
+      entry.callback(100 + entry.time);
+    }
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(mockTriggerAttackRelease).not.toHaveBeenCalled();
   });
 
   it('disposes the synth and ignores later play calls', async () => {

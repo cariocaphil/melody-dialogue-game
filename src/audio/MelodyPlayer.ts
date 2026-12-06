@@ -14,6 +14,9 @@
  * Stopping therefore disposes the Synth (disconnecting it from the destination)
  * and recreates a fresh instance on the next play.
  *
+ * Scheduled-callback failures (Transport or Draw) abort the active session and
+ * report through `onError`, still respecting session guards for stale callbacks.
+ *
  * Verified against tone@15.1.22:
  * - `start`, `getTransport`, `scheduleOnce`, `clear(id)`, `stop`
  * - `Synth.triggerAttackRelease` / `dispose` (monophonic; not `releaseAll`)
@@ -145,6 +148,31 @@ export class MelodyPlayer {
     this.synth = null;
   }
 
+  /**
+   * Abort the active session and surface a scheduled-callback failure.
+   * Stale sessions are ignored so stop / overlapping play cannot report late errors.
+   */
+  private reportScheduledError(
+    session: number,
+    callbacks: MelodyPlayerCallbacks,
+    error: unknown,
+  ): void {
+    if (session !== this.sessionId || this.disposed) {
+      return;
+    }
+
+    const normalized =
+      error instanceof Error ? error : new Error('Scheduled playback callback failed.');
+
+    this.beginSession();
+
+    try {
+      callbacks.onError?.(normalized);
+    } catch {
+      // Consumer errors must not escape into Tone's scheduler.
+    }
+  }
+
   private scheduleMelody(
     melody: Melody,
     session: number,
@@ -163,20 +191,28 @@ export class MelodyPlayer {
           return;
         }
 
-        if (event.kind === 'note' && this.synth !== null) {
-          this.synth.triggerAttackRelease(
-            midiToFrequency(event.midi),
-            durationSeconds,
-            time,
-          );
-        }
-
-        draw.schedule(() => {
-          if (session !== this.sessionId || this.disposed) {
-            return;
+        try {
+          if (event.kind === 'note' && this.synth !== null) {
+            this.synth.triggerAttackRelease(
+              midiToFrequency(event.midi),
+              durationSeconds,
+              time,
+            );
           }
-          callbacks.onEventStart?.(index);
-        }, time);
+
+          draw.schedule(() => {
+            if (session !== this.sessionId || this.disposed) {
+              return;
+            }
+            try {
+              callbacks.onEventStart?.(index);
+            } catch (error) {
+              this.reportScheduledError(session, callbacks, error);
+            }
+          }, time);
+        } catch (error) {
+          this.reportScheduledError(session, callbacks, error);
+        }
       }, startSeconds);
 
       this.ownedEventIds.add(eventId);
@@ -187,12 +223,21 @@ export class MelodyPlayer {
       if (session !== this.sessionId || this.disposed) {
         return;
       }
-      draw.schedule(() => {
-        if (session !== this.sessionId || this.disposed) {
-          return;
-        }
-        callbacks.onComplete?.();
-      }, time);
+
+      try {
+        draw.schedule(() => {
+          if (session !== this.sessionId || this.disposed) {
+            return;
+          }
+          try {
+            callbacks.onComplete?.();
+          } catch (error) {
+            this.reportScheduledError(session, callbacks, error);
+          }
+        }, time);
+      } catch (error) {
+        this.reportScheduledError(session, callbacks, error);
+      }
     }, totalSeconds);
 
     this.ownedEventIds.add(completeId);
