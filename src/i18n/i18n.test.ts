@@ -13,6 +13,8 @@ describe('i18n', () => {
   it('resolves known translation keys', () => {
     expect(i18n.t('hero.title')).toBe('Melodic Dialogue');
     expect(i18n.t('cta.startButton')).toBe('Start Game');
+    expect(i18n.t('playback.generate')).toBe('Generate melody');
+    expect(i18n.t('playback.tempo', { bpm: 100 })).toBe('Tempo: 100 BPM');
   });
 
   it('returns the key for missing translations', () => {
