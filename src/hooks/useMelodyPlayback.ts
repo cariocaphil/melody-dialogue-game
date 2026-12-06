@@ -84,7 +84,8 @@ export function useMelodyPlayback(
     setStatus((current) => (current === 'idle' ? current : 'idle'));
   }, []);
 
-  const playCurrent = useCallback(async () => {
+  // Play and Replay share semantics (restart the current melody); both names exist for UI affordances.
+  const play = useCallback(async () => {
     const player = playerRef.current;
     const currentMelody = melodyRef.current;
     if (player === null || currentMelody === null) {
@@ -131,14 +132,6 @@ export function useMelodyPlayback(
     });
   }, []);
 
-  const play = useCallback(async () => {
-    await playCurrent();
-  }, [playCurrent]);
-
-  const replay = useCallback(async () => {
-    await playCurrent();
-  }, [playCurrent]);
-
   return {
     status,
     activeEventIndex,
@@ -147,6 +140,6 @@ export function useMelodyPlayback(
     setMelody,
     play,
     stop,
-    replay,
+    replay: play,
   };
 }
