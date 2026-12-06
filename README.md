@@ -143,8 +143,8 @@ Browser playback lives under `src/audio/` and is deliberately separate from the 
 | --- | --- |
 | `timing.ts` | Tick ↔ seconds conversion using `TICKS_PER_QUARTER` and quarter-note BPM |
 | `pitch.ts` | MIDI → frequency (Hz) and scientific note names |
-| `MelodyPlayer.ts` | Tone.js `Synth` + Transport scheduling, stop/dispose, session guards |
-| `hooks/useMelodyPlayback.ts` | React lifecycle, status, active-event highlighting |
+| `MelodyPlayer.ts` | Tone.js `Synth` + Transport scheduling, stop/dispose, session guards, scheduled-callback `onError` |
+| `hooks/useMelodyPlayback.ts` | React lifecycle, status, active-event highlighting; Play and Replay share one restart callback |
 
 ### Ticks, tempo, and scheduling
 
@@ -176,7 +176,7 @@ Browsers require a user gesture before starting the audio context. The first Pla
 2. Click **Generate melody** — note tiles and tempo appear.
 3. Click **Play** — sound starts; the current event is highlighted.
 4. Click **Stop** — audio silences and highlighting clears.
-5. Click **Replay** — the same displayed melody plays again.
+5. Click **Replay** — same operation as Play: restarts the currently displayed melody (separate button for UI affordance).
 6. Click **Generate melody** while idle or after play — the previous melody is replaced; Replay must not revive the old one.
 7. Confirm that Play before any click still works after a gesture (autoplay policy).
 
